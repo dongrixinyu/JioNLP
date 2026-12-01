@@ -60,6 +60,33 @@ class TestTimeExtractor(unittest.TestCase):
             print(item[0])
             self.assertEqual(time_res, item[1])
 
+    def test_time_extractor_half_hour_span(self):
+        """Spans starting with 半/刻/bare minutes should extract as one time_span."""
+        cases = [
+            ('今天下午一点半到三点', '今天下午一点半到三点', [0, 10],
+             ['2025-11-19 13:30:00', '2025-11-19 15:00:00']),
+            ('今天一点半到三点', '今天一点半到三点', [0, 8],
+             ['2025-11-19 01:30:00', '2025-11-19 03:00:00']),
+            ('今天下午一点一刻到三点', '今天下午一点一刻到三点', [0, 11],
+             ['2025-11-19 13:15:00', '2025-11-19 15:00:00']),
+            ('帮我查下15点20到16点30的会议室', '15点20到16点30', [4, 15],
+             ['2025-11-19 15:20:00', '2025-11-19 16:30:59']),
+        ]
+        for text, expected_text, offset, span_time in cases:
+            with self.subTest(text=text):
+                result = jio.ner.extract_time(
+                    text, time_base=[2025, 11, 19, 8, 0, 0], with_parsing=True)
+                self.assertEqual(result, [{
+                    'text': expected_text,
+                    'offset': offset,
+                    'type': 'time_span',
+                    'detail': {
+                        'type': 'time_span',
+                        'definition': 'accurate',
+                        'time': span_time,
+                    },
+                }])
+
 
 if __name__ == '__main__':
 
