@@ -177,6 +177,31 @@ class TestTimeParser(unittest.TestCase):
     """ 测试时间解析工具 """
     maxDiff = None
 
+    def test_time_span_unit_compensation(self):
+        """Strict span parsing should not append a unit when the start is already complete."""
+        cases = [
+            ('今天下午一点半到三点', '2025-11-19 13:30:00', '2025-11-19 15:00:00'),
+            ('今天一点半到三点', '2025-11-19 01:30:00', '2025-11-19 03:00:00'),
+            ('今天下午两点半到四点', '2025-11-19 14:30:00', '2025-11-19 16:00:00'),
+            ('今天下午一点一刻到三点', '2025-11-19 13:15:00', '2025-11-19 15:00:00'),
+            ('今天下午1点30到3点', '2025-11-19 13:30:00', '2025-11-19 15:00:00'),
+            ('2017年9月10日11:00至2018年', '2017-09-10 11:00:00', '2018-12-31 23:59:59'),
+            ('2020-05-26到28日', '2020-05-26 00:00:00', '2020-05-28 23:59:59'),
+            ('下午2到5点', '2025-11-19 14:00:00', '2025-11-19 17:00:00'),
+            ('9~12点半', '2025-11-19 09:00:00', '2025-11-19 12:30:59'),
+            ('2019年4月12-19日', '2019-04-12 00:00:00', '2019-04-19 23:59:59'),
+            ('2019年1-五月', '2019-01-01 00:00:00', '2019-05-31 23:59:59'),
+            ('1985到89年9月', '1985-01-01 00:00:00', '1989-09-30 23:59:59'),
+        ]
+        for text, start_time, end_time in cases:
+            with self.subTest(text=text):
+                result = jio.parse_time(
+                    text, time_base=[2025, 11, 19, 8, 0, 0], strict=True)
+                self.assertEqual(result, {
+                    'type': 'time_span', 'definition': 'accurate',
+                    'time': [start_time, end_time],
+                })
+
     def test_limit_month_crosses_year(self):
         """上上个月 / 下下个月 roll across January and December."""
         cases = [

@@ -757,6 +757,8 @@ class TimeParser(TimeUtility):
             r'(?!:)[\d一两二三四五六七八九十零]{1,2}[月日号点时]?(半|[13一三]刻|[\d一二三四五六七八九十零]{1,2}分)?'
             r'(到|至|——|－－|--|~~|～～|—|－|-|~|～)'
             r'([\d一两二三四五六七八九十零]{1,2}[月日号点时](半|[13一三]刻|[\d一二三四五六七八九十零]{1,2}分?)?|[\d一二三四五六七八九十零]{2,4}年)')
+        self.time_span_first_complete_pattern = re.compile(
+            r'([点时:：][\d一两二三四五六七八九十零]{1,3}|[-./·]\d{1,2})$')
 
         # 特殊时间表述
         self.special_time_delta_pattern = re.compile(
@@ -772,18 +774,19 @@ class TimeParser(TimeUtility):
             time_compensation = time_compensation.group()
 
             # compensate the first
-            if '年' in time_compensation:
-                if first_time_string[-1] not in '秒分点时日号月年':  # 若第一个时间以 日月 等结尾，而第二个时间以年开头，则不补全
-                    first_time_string = ''.join([first_time_string, '年'])
-            elif '月' in time_compensation:
-                if first_time_string[-1] not in '秒分点时日号月':
-                    first_time_string = ''.join([first_time_string, '月'])
-            elif '日' in time_compensation or '号' in time_compensation:
-                if first_time_string[-1] not in '秒分点时日号':
-                    first_time_string = ''.join([first_time_string, '日'])
-            elif '点' in time_compensation or '时' in time_compensation:
-                if first_time_string[-1] not in '秒分点时':
-                    first_time_string = ''.join([first_time_string, '时'])
+            if first_time_string and not self.time_span_first_complete_pattern.search(first_time_string):
+                if '年' in time_compensation:
+                    if first_time_string[-1] not in '秒分刻半点时日号月年':  # 若第一个时间以 日月 等结尾，而第二个时间以年开头，则不补全
+                        first_time_string = ''.join([first_time_string, '年'])
+                elif '月' in time_compensation:
+                    if first_time_string[-1] not in '秒分刻半点时日号月':
+                        first_time_string = ''.join([first_time_string, '月'])
+                elif '日' in time_compensation or '号' in time_compensation:
+                    if first_time_string[-1] not in '秒分刻半点时日号':
+                        first_time_string = ''.join([first_time_string, '日'])
+                elif '点' in time_compensation or '时' in time_compensation:
+                    if first_time_string[-1] not in '秒分刻半点时':
+                        first_time_string = ''.join([first_time_string, '时'])
 
             # compensate the second
             # 若第一个字符串里有对`时` 的修饰，需要添加在第二个字符串之前，用来解决 `9月20日下午3点到5点` 这种情况。
