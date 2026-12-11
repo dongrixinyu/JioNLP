@@ -29,6 +29,7 @@ EXTRACT_POSITIVE_CASES = [
     pytest.param('北京上年末的天气气温是多少？', [{'text': '上年末', 'offset': [2, 5], 'type': 'time_span'}], id='issue209_上年末'),
     pytest.param('帮我查下15点20分到16点30的会议室', [{'text': '15点20分到16点30', 'offset': [4, 16], 'type': 'time_span'}], id='15点20分到16点30'),
     pytest.param('地方驻点8月15号', [{'text': '8月15号', 'offset': [4, 9], 'type': 'time_point'}], id='8月15号'),
+    pytest.param('每周二周四上午九点开会', [{'text': '每周二周四上午九点', 'offset': [0, 9], 'type': 'time_period'}], id='issue284_每周二周四上午九点'),
     pytest.param('9月21号下午5点~9月22号上午5点你在干什么', [{'text': '9月21号下午5点~9月22号上午5点', 'offset': [0, 19], 'type': 'time_span'}], id='9月21号下午5点~22号上午5点'),
 ]
 

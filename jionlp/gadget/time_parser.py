@@ -749,6 +749,10 @@ class TimeParser(TimeUtility):
         self.period_time_pattern = re.compile(
             r'每((间)?隔)?([一二两三四五六七八九十0-9]+|半)?'
             r'(年|(个)?季度|(个)?月|(个)?(星期|礼拜)|(个)?周|((个)?工作)?日|天|(个)?(小时|钟头)|分(钟)?|秒(钟)?)')
+        # 周期中的多个星期，如 `每周二周四上午九点` 中的 `周二周四`
+        self.period_multi_week_day_pattern = re.compile(
+            '^' + WEEK_STRING + '[一二三四五六日天]((和|与|及|、|,|，)?' + WEEK_STRING + '[一二三四五六日天])+')
+        self.period_week_day_pattern = re.compile(WEEK_STRING + '[一二三四五六日天]')
 
         # 由于 time_span 格式造成的时间单位缺失的检测
         # 如：`去年9~12月`、 `2016年8——10月`，但 `2017年9月10日11:00至2018年` 除外，因最后为时、分
@@ -1263,6 +1267,11 @@ class TimeParser(TimeUtility):
                         and (not time_point_string.startswith('周')):
                     time_point_string = '周' + time_point_string
 
+                multi_week_day_res = self.period_multi_week_day_pattern.search(time_point_string)
+                if multi_week_day_res and not has_weekday:
+                    return self._parse_multi_week_day_period(
+                        period_time, period_delta, time_point_string, multi_week_day_res, period_results_num)
+
                 try:
                     if period_results_num is None:
 
@@ -1366,6 +1375,33 @@ class TimeParser(TimeUtility):
             return {'delta': period_delta, 'point': period_point}, blur_time
 
         return None, None
+
+    def _parse_multi_week_day_period(self, period_time, period_delta, time_point_string,
+                                     multi_week_day_res, period_results_num):
+        """ 解析含多个星期的时间周期，如 `每周二周四上午九点`，按每个星期分别解析后合并 """
+        rest_string = time_point_string[multi_week_day_res.end():]
+        original_time_base_handler = self.time_base_handler
+
+        week_day_results = []
+        blur_time = 'accurate'
+        for week_day in self.period_week_day_pattern.finditer(multi_week_day_res.group()):
+            self.time_base_handler = original_time_base_handler
+            period_res, blur_time = self.parse_time_period(
+                period_time + week_day.group() + rest_string, period_results_num=period_results_num)
+            week_day_results.append(period_res['point']['time'])
+
+        if period_results_num is None:
+            if None in [item[0] for item in week_day_results]:
+                results = [None, None]
+            else:
+                results = min(week_day_results)
+        else:
+            results = []
+            for week_day_result in week_day_results:
+                results.extend(item for item in week_day_result if item not in results)
+            results = sorted(results)[:period_results_num]
+
+        return {'delta': period_delta, 'point': {'time': results, 'string': time_point_string}}, blur_time
 
     def normalize_time_period(self, time_string):
         num_res = self.delta_num_pattern.search(time_string)
