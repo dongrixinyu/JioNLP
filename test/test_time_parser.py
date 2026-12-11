@@ -902,6 +902,8 @@ RELATIVE_WINDOW_SPAN_CASES = [
 
 
 TIME_PERIOD_CASES = [
+    ('每周二周四上午九点', TS_1, {'type': 'time_period', 'definition': 'accurate', 'time': {'delta': {'day': 7}, 'point': {
+        'time': ['2021-06-15 09:00:00', '2021-06-15 09:59:59'], 'string': '周二周四上午九点'}}}),
     ('每年', TS_1,
         {'type': 'time_period', 'definition': 'accurate', 'time': {'delta': {'year': 1}, 'point': None}}),
     ('每年9月', TS_1, {'type': 'time_period', 'definition': 'accurate', 'time': {'delta': {'year': 1}, 'point': {
@@ -969,6 +971,13 @@ RET_FUTURE_CASES = [
 
 
 PERIOD_MULTI_RESULTS_CASES = [
+    ('每周二周四上午九点', TS_1, 4,
+        {'type': 'time_period', 'definition': 'accurate', 'time': {'delta': {'day': 7}, 'point': {
+        'time': [['2021-06-15 09:00:00', '2021-06-15 09:59:59'],
+        ['2021-06-17 09:00:00', '2021-06-17 09:59:59'],
+        ['2021-06-22 09:00:00', '2021-06-22 09:59:59'],
+        ['2021-06-24 09:00:00', '2021-06-24 09:59:59']], 'string': '周二周四上午九点'}}}
+        ),
     ('每周工作日9点', TS_1, 20,
         {'type': 'time_period', 'definition': 'accurate', 'time': {'delta': {'day': 7}, 'point': {'time': [
         ['2021-06-14 09:00:00', '2021-06-14 09:59:59'], ['2021-06-15 09:00:00', '2021-06-15 09:59:59'],
