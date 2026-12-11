@@ -1,30 +1,16 @@
 # -*- coding=utf-8 -*-
+"""测试成语接龙工具 jio.idiom_solitaire"""
 
-import unittest
+import pytest
 
 import jionlp as jio
 
 
-class TestIdiomSolitaire(unittest.TestCase):
-    """ 测试地址解析工具 """
+class TestIdiomSolitaire:
+    def test_valid_idiom_matches_tail_char(self):
+        result = jio.idiom_solitaire('道阻且长', same_pinyin=False, same_tone=True)
+        assert result and result[0] == '长', f'期望以"长"开头，实际返回: {result!r}'
 
-    def test_idiom_solitaire(self):
-        """ test func idiom_solitaire """
-
-        idiom = '道阻且长'
-        idiom = jio.idiom_solitaire(idiom, same_pinyin=False, same_tone=True)
-        self.assertEqual(idiom[0], '长')
-
-        idiom = jio.idiom_solitaire('', same_pinyin=False, same_tone=True)
-        self.assertEqual(idiom, '')
-
-
-if __name__ == '__main__':
-
-    suite = unittest.TestSuite()
-    test_idiom_solitaire = [TestIdiomSolitaire('test_idiom_solitaire')]
-    suite.addTests(test_idiom_solitaire)
-
-    runner = unittest.TextTestRunner(verbosity=1)
-    runner.run(suite)
-
+    def test_empty_input_returns_empty(self):
+        result = jio.idiom_solitaire('', same_pinyin=False, same_tone=True)
+        assert result == ''

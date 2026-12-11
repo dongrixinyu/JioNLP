@@ -1,35 +1,26 @@
 # -*- coding=utf-8 -*-
+"""测试清除 email 工具 jio.remove_email"""
 
-import unittest
+import pytest
 
 import jionlp as jio
 
 
-class TestRemoveEmail(unittest.TestCase):
-    """ 测试清除 email 工具 """
-
-    def test_remove_email(self):
-        """ test func remove_email """
-
-        email_text_list = [
-            ['Beihang University E-mail 给她打电话啊 Email:  dongrixinyu.89@163.com ， 中国ffewfqr23.f@gmail.com。',
-             'Beihang University E-mail 给她打电话啊  ， 中国。'],
-            ['xxx@xxx.COM.................................................',
-             '.................................................'],
-        ]
-
-        for item in email_text_list:
-            clean_text = jio.remove_email(item[0], delete_prefix=True)
-            print(item[0])
-            self.assertEqual(clean_text, item[1])
+EMAIL_CASES = [
+    pytest.param(
+        'Beihang University E-mail 给她打电话啊 Email:  dongrixinyu.89@163.com ， 中国ffewfqr23.f@gmail.com。',
+        'Beihang University E-mail 给她打电话啊  ， 中国。',
+        id='mixed_chinese_and_multiple_emails',
+    ),
+    pytest.param(
+        'xxx@xxx.COM.................................................',
+        '.................................................',
+        id='uppercase_domain_with_trailing_dots',
+    ),
+]
 
 
-if __name__ == '__main__':
-
-    suite = unittest.TestSuite()
-    test_remove_email = [TestRemoveEmail('test_remove_email')]
-    suite.addTests(test_remove_email)
-
-    runner = unittest.TextTestRunner(verbosity=1)
-    runner.run(suite)
-
+@pytest.mark.parametrize('text, expected', EMAIL_CASES)
+def test_remove_email(text, expected):
+    actual = jio.remove_email(text, delete_prefix=True)
+    assert actual == expected, f'\n输入: {text!r}'
