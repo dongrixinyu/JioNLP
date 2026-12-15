@@ -30,6 +30,8 @@ EXTRACT_POSITIVE_CASES = [
     pytest.param('帮我查下15点20分到16点30的会议室', [{'text': '15点20分到16点30', 'offset': [4, 16], 'type': 'time_span'}], id='15点20分到16点30'),
     pytest.param('地方驻点8月15号', [{'text': '8月15号', 'offset': [4, 9], 'type': 'time_point'}], id='8月15号'),
     pytest.param('9月21号下午5点~9月22号上午5点你在干什么', [{'text': '9月21号下午5点~9月22号上午5点', 'offset': [0, 19], 'type': 'time_span'}], id='9月21号下午5点~22号上午5点'),
+    pytest.param('本判决于二○二六年三月十四日作出。', [{'text': '二○二六年三月十四日', 'offset': [4, 14], 'type': 'time_point'}], id='二○二六年三月十四日'),
+    pytest.param('○ 第一项：三月十四日开庭', [{'text': '三月十四日', 'offset': [6, 11], 'type': 'time_point'}], id='○项目符号不并入时间'),
 ]
 
 EXTRACT_NEGATIVE_CASES = [
