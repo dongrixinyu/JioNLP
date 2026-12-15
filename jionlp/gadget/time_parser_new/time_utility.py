@@ -224,7 +224,8 @@ class TimeUtility(object):
 
     @staticmethod
     def _cleansing(time_string):
-        return time_string.strip()  # .replace(' ', '')
+        # 「○」(U+25CB) 常被误输入或 OCR 成「〇」(U+3007)，如 二○二六年
+        return time_string.strip().replace('○', '〇')  # .replace(' ', '')
 
     def time_handler2standard_time(self, first_time_handler, second_time_handler):
         """ 将 time handler 转换为标准时间格式字符串
