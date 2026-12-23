@@ -89,8 +89,17 @@ class MoneyNum2Char(object):
         integer_seg_list = self._seg_integer_part(integer_part)
 
         integer_char_list = list()
+        zero_seg_skipped = False
         for idx, seg in enumerate(range(len(integer_seg_list) - 1, -1, -1)):
             seg_char = self._parse_integer_seg(integer_seg_list[idx], sim_or_tra=sim_or_tra)
+            if not seg_char:
+                # 全零的节不添加节单位，其后的非零节前补“零”
+                zero_seg_skipped = bool(integer_char_list)
+                continue
+            if zero_seg_skipped and not seg_char.startswith('零'):
+                seg_char = '零' + seg_char
+            zero_seg_skipped = False
+
             if sim_or_tra == 'sim':
                 integer_char_list.append(seg_char + self.simplified_outer_suffix[seg])
             elif sim_or_tra == 'tra':
