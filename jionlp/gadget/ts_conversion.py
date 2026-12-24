@@ -42,8 +42,13 @@ class TSConversion(object):
         tra2sim_word = traditional_simplified_loader('tra2sim_word.txt')
         sim2tra_word = traditional_simplified_loader('sim2tra_word.txt')
         
-        self.tra2sim_token = dict(self.tra2sim_char, **tra2sim_word)
-        self.sim2tra_token = dict(self.sim2tra_char, **sim2tra_word)
+        # trie 树中的词汇均为小写，词典的 key 与之保持一致，如 `U盘`、`FIFA世界杯`
+        self.tra2sim_token = dict(
+            (key.lower(), value) for key, value
+            in dict(self.tra2sim_char, **tra2sim_word).items())
+        self.sim2tra_token = dict(
+            (key.lower(), value) for key, value
+            in dict(self.sim2tra_char, **sim2tra_word).items())
         
         # 加载 trie 树
         self.trie_tree_obj = TrieTree()
@@ -93,10 +98,10 @@ class TSConversion(object):
             end = len(text)
             while i < end:
                 pointer = text[i: self.trie_tree_obj.depth + i]
-                step, typing = self.trie_tree_obj.search(pointer)
+                step, typing = self.trie_tree_obj.search(pointer.lower())
                 if typing == 'tra':
                     # pdb.set_trace()
-                    record_list.append(self.tra2sim_token[pointer[0: step]])
+                    record_list.append(self.tra2sim_token[pointer[0: step].lower()])
                 else:
                     record_list.append(pointer[0: step])
                     # pdb.set_trace()
@@ -147,10 +152,10 @@ class TSConversion(object):
             end = len(text)
             while i < end:
                 pointer = text[i: self.trie_tree_obj.depth + i]
-                step, typing = self.trie_tree_obj.search(pointer)
+                step, typing = self.trie_tree_obj.search(pointer.lower())
                 if typing == 'sim':
                     # pdb.set_trace()
-                    record_list.append(self.sim2tra_token[pointer[0: step]])
+                    record_list.append(self.sim2tra_token[pointer[0: step].lower()])
                 else:
                     assert step == 1
                     record_list.append(pointer[0: step])
