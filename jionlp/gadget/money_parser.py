@@ -71,6 +71,7 @@ class MoneyParser(object):
         self.chinese_yuan_currency_pattern = re.compile('(块钱|元|块)')
         self.chinese_jiao_currency_pattern = re.compile('(角|毛)')
         self.currency_case_pattern = re.compile(CURRENCY_CASE)
+        self.zheng_suffix_pattern = re.compile(r'(?<=[元圆角])整$')
         # self.currency_case_pattern = re.compile(MONEY_SUFFIX_CASE_STRING)
         # self.chinese_kuai_jiao_mao_fen_pattern = re.compile(MONEY_KUAI_MAO_JIAO_FEN_STRING)
 
@@ -112,7 +113,7 @@ class MoneyParser(object):
             '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,
             '壹': 1, '弌': 1, '贰': 2, '弍': 2, '俩': 2, '叁': 3, '弎': 3, '仨': 3, '肆': 4, '伍': 5, '陆': 6, '柒': 7, '捌': 8, '玖': 9,
             '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
-            '１': 0, '２': 2, '３': 3, '４': 4, '５': 5, '６': 6, '７': 7, '８': 8, '９': 9,
+            '１': 1, '２': 2, '３': 3, '４': 4, '５': 5, '６': 6, '７': 7, '８': 8, '９': 9,
         }
         self.suffix_nums = {
             '百': 100, '佰': 100, '千': 1000, '仟': 1000, 'k': 1000,
@@ -379,6 +380,9 @@ class MoneyParser(object):
     def _cleansing(self, money_string):
         # 去除其中的标点符号 ，,等
         money_string = self.punc_pattern.sub('', money_string)
+
+        # 去除票据、合同、判决书中金额末尾的「整」，如 “人民币壹拾万元整”、“伍佰元伍角整”
+        money_string = self.zheng_suffix_pattern.sub('', money_string)
 
         # 去除其中的括号，如 “50万元（含）以上”
         sub_parentheses = extract_parentheses(money_string, parentheses='()（）')

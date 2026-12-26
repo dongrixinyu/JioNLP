@@ -28,6 +28,8 @@ MIXED_NUMERIC_CHINESE_CASES = [
     ('15k左右', {'num': '15000.00', 'case': '元', 'definition': 'blur'}),
     ('30w上下', {'num': '300000.00', 'case': '元', 'definition': 'blur'}),
     ('123元1角1分', {'num': '123.11', 'case': '元', 'definition': 'accurate'}),
+    ('100元整', {'num': '100.00', 'case': '元', 'definition': 'accurate'}),
+    ('三十１万元', {'num': '310000.00', 'case': '元', 'definition': 'accurate'}),
 ]
 
 PURE_CHINESE_CASES = [
@@ -37,6 +39,9 @@ PURE_CHINESE_CASES = [
     ('肆佰叁拾萬', {'num': '4300000.00', 'case': '元', 'definition': 'accurate'}),
     ('肆佰叁拾萬圆整', {'num': '4300000.00', 'case': '元', 'definition': 'accurate'}),
     ('肆佰叁拾萬圆', {'num': '4300000.00', 'case': '元', 'definition': 'accurate'}),
+    ('人民币壹拾万元整', {'num': '100000.00', 'case': '元', 'definition': 'accurate'}),
+    ('贰万伍仟元整', {'num': '25000.00', 'case': '元', 'definition': 'accurate'}),
+    ('伍佰元伍角整', {'num': '500.50', 'case': '元', 'definition': 'accurate'}),
     ('二十五万三千二百泰铢', {'num': '253200.00', 'case': '泰铢', 'definition': 'accurate'}),
     ('两个亿卢布', {'num': '200000000.00', 'case': '卢布', 'definition': 'accurate'}),
     ('十块三毛', {'num': '10.30', 'case': '元', 'definition': 'accurate'}),
@@ -122,3 +127,9 @@ class TestMoneyParser:
     @pytest.mark.parametrize('text, expected', CONTINUOUS_CASES, ids=[c[0] for c in CONTINUOUS_CASES])
     def test_continuous_amount(self, text, expected):
         _assert_money(text, expected)
+
+    @pytest.mark.parametrize('text', ['100元整数', '元整'])
+    def test_zheng_suffix_not_overmatched(self, text):
+        # 只去掉金额末尾的「整」，不把「整数」等词当作金额
+        with pytest.raises(ValueError):
+            jio.parse_money(text)
