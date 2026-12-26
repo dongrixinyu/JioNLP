@@ -37,6 +37,9 @@ class CleanHTML(object):
 
         self.div_tag_start_pattern = re.compile(DIV_TAG_START_PATTERN)
         self.div_tag_end_pattern = re.compile(DIV_TAG_END_PATTERN)
+        self.div_tag_token_pattern = re.compile(
+            r'(?P<open><(?:div|DIV)[^<>]*>)|(?P<close></(?:div|DIV)>)'
+        )
 
         self.div_attr_remove_list = [
             'menu', 'nav',
@@ -97,10 +100,7 @@ class CleanHTML(object):
         html_text, _ = self.comment_tag_pattern.subn('', html_text)
 
         # 去除那些带有导航的 div 标签
-        while True:
-            html_text, start_offset, tuned = self.remove_menu_div_tag(html_text)
-            if not tuned:
-                break
+        html_text, _, _ = self.remove_menu_div_tag(html_text)
 
         # 将 <br> 替换为换行符 \n
         html_text, _ = self.break_line_tag_pattern.subn('\n', html_text)
@@ -154,101 +154,64 @@ class CleanHTML(object):
 
         return meta_info
 
+    def _is_removable_div_tag(self, div_tag):
+        """判断单个 <div> 起始标签的 id 或 class 属性是否命中待剔除关键词。"""
+        id_attr_res = self.id_attr_pattern.search(div_tag)
+        class_attr_res = self.class_attr_pattern.search(div_tag)
+        id_val = id_attr_res.group('TagID').lower() if id_attr_res else ''
+        class_val = class_attr_res.group('TagClass').lower() if class_attr_res else ''
+        if not id_val and not class_val:
+            return False
+        return any(
+            keyword in id_val or keyword in class_val
+            for keyword in self.div_attr_remove_list
+        )
+
     def remove_menu_div_tag(self, html_text):
-        """删除那些表示 menu、navigation 等信息的 div tag。
+        """单遍线性扫描删除表示 menu、navigation 等信息的 div 标签块。
 
         Args:
             html_text: HTML 文档
 
-        Returns: html 文档
+        Returns:
+            tuple: (清洗后的 HTML 文档, 首个被删除块的起始偏移, 是否发生删除)
 
         """
-        start_offset = 0
-        matched_item = None
+        if self.html_pattern is None:
+            self._prepare()
 
-        for idx, matched_item in enumerate(self.div_tag_start_pattern.finditer(html_text)):
-            # 检查第一个 div 的属性 id class，如果有 menu，则剔除该部分。
-            id_attr_res = self.id_attr_pattern.search(matched_item.group())
-            class_attr_res = self.class_attr_pattern.search(matched_item.group())
+        parts = []
+        pos = 0
+        skip_depth = 0
+        skip_start = 0
+        first_removed_offset = 0
+        removed = False
 
-            # 判断是否匹配到 menu nav 等 div 标签
-            tuned_flag = False
-            for keyword in self.div_attr_remove_list:
-                if id_attr_res:
-                    if keyword in id_attr_res.group('TagID').lower():
-                        tuned_flag = True
-                        break
+        for matched_item in self.div_tag_token_pattern.finditer(html_text):
+            is_open = matched_item.group('open') is not None
+            if skip_depth > 0:
+                if is_open:
+                    skip_depth += 1
+                else:
+                    skip_depth -= 1
+                    if skip_depth == 0:
+                        if not removed:
+                            first_removed_offset = skip_start
+                            removed = True
+                        pos = matched_item.end()
+            elif is_open and self._is_removable_div_tag(matched_item.group('open')):
+                parts.append(html_text[pos:matched_item.start()])
+                skip_start = matched_item.start()
+                skip_depth = 1
 
-                if class_attr_res:
-                    if keyword in class_attr_res.group('TagClass').lower():
-                        tuned_flag = True
-                        break
-
-            if tuned_flag:
-                start_offset = matched_item.span()[1]
-                break
-
-        if start_offset != 0:
-            nested_list = []
-            end_offset = 0
-            while True:
-                start_res = self.div_tag_start_pattern.search(html_text[start_offset:])
-                end_res = self.div_tag_end_pattern.search(html_text[start_offset:])
-
-                # check matched res：
-                if start_res is not None and end_res is not None:
-
-                    if start_res.span()[0] < end_res.span()[0]:
-                        nested_list.append(start_res)
-                        start_offset = start_res.span()[1] + start_offset
-                    elif start_res.span()[0] > end_res.span()[0]:
-                        if len(nested_list) > 0:
-                            nested_list.pop()
-                            if len(nested_list) == 0:
-                                end_offset = end_res.span()[1] + start_offset
-                                break
-                            else:
-                                start_offset = end_res.span()[1] + start_offset
-                        else:
-                            # 初始 div 元素下，没有别的 div 子嵌套
-                            end_offset = start_offset
-                            break
-
-                    else:
-                        break
-
-                elif start_res is not None and end_res is None:
-                    break
-
-                elif start_res is None and end_res is not None:
-                    if len(nested_list) > 0:
-
-                        nested_list.pop()
-                        if len(nested_list) == 0:
-                            end_offset = end_res.span()[1] + start_offset
-                            break
-                        else:
-                            start_offset = end_res.span()[1] + start_offset
-                    else:
-                        # 初始 div 元素下，没有别的 div 子嵌套
-                        end_offset = start_offset
-                        break
-
-                elif start_res is None and end_res is None:
-                    break
-
-            if end_offset != 0:
-                # 找见初次 div 的 </div> 标签
-                end_res = self.div_tag_end_pattern.search(html_text[end_offset:])
-                if end_res is not None:
-                    end_offset = end_res.span()[1] + end_offset
-
-                html_text = html_text[:matched_item.span()[0]] + html_text[end_offset:]
-
-                return html_text, matched_item.span()[0], True
-
-            else:
-                return html_text, matched_item.span()[0], False
+        if skip_depth > 0:
+            # 未闭合的 <div> 保持原样，避免误删后续文档内容
+            parts.append(html_text[skip_start:])
         else:
+            parts.append(html_text[pos:])
+
+        if not removed:
             return html_text, 0, False
+
+        return ''.join(parts), first_removed_offset, True
 
