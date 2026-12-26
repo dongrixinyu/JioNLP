@@ -630,6 +630,8 @@ class TimeParser(TimeUtility):
 
         # **** 月 ****
         self.month_pattern = re.compile(MONTH_STRING)
+        self.formal_month_pattern = re.compile(FORMAL_MONTH_NUM_STRING + r'(?=月)')
+        self.formal_month_translation = str.maketrans('壹贰叁肆伍陆柒捌玖拾', '一二三四五六七八九十')
         self.month_num_pattern = re.compile(MONTH_NUM_STRING)  # 1~12
         self.span_month_pattern = re.compile(
             '([第前后头]([一二两三四五六七八九十]|十[一二]|[1-9]|1[012])|首)(个)?月(份)?')
@@ -841,6 +843,10 @@ class TimeParser(TimeUtility):
 
         # 清洗字符串
         time_string = TimeParser._cleansing(time_string)
+        # 合法的大写月份转为普通汉字写法，沿用既有日期和时长的判定规则。
+        time_string = self.formal_month_pattern.sub(
+            lambda match: match.group().translate(self.formal_month_translation).replace('一十', '十', 1),
+            time_string)
 
         # 解析 time_base 为 handler
         self.time_base_handler = TimeParser._convert_time_base2handler(time_base)
