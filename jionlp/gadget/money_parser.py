@@ -207,8 +207,10 @@ class MoneyParser(object):
         # 两个除零外的 plus_num 不可以连续
 
         # 此时，角分确定了，但是 元 之前的金额形式仍未确定，并不一定是中文汉字形式.
-        yuan = self.chinese_yuan_currency_pattern.split(money_string)[0]
-        jiao_fen = self.chinese_yuan_currency_pattern.split(money_string)[-1]
+        yuan_segs = self.chinese_yuan_currency_pattern.split(money_string)
+        yuan = yuan_segs[0]
+        # 字符串中没有 “元” 时，不存在角分，如 `1万5千元` 中 “万” 之前的 `1`，否则会重复累加
+        jiao_fen = yuan_segs[-1] if len(yuan_segs) > 1 else ''
 
         # 第一种情况：整数金额全是阿拉伯数字，如 `123元1角1分`
         matched_res = self.int_num_pattern.search(yuan)

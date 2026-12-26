@@ -20,6 +20,9 @@ PURE_NUMERIC_CASES = [
 
 MIXED_NUMERIC_CHINESE_CASES = [
     ('1.2万元', {'num': '12000.00', 'case': '元', 'definition': 'accurate'}),
+    ('1万5千元', {'num': '15000.00', 'case': '元', 'definition': 'accurate'}),
+    ('12万3000元', {'num': '123000.00', 'case': '元', 'definition': 'accurate'}),
+    ('2亿3千万元', {'num': '230000000.00', 'case': '元', 'definition': 'accurate'}),
     ('3千万亿日元', {'num': '3000000000000000.00', 'case': '日元', 'definition': 'accurate'}),
     ('新台币 177.1 亿元', {'num': '17710000000.00', 'case': '新台币', 'definition': 'accurate'}),
     ('15k左右', {'num': '15000.00', 'case': '元', 'definition': 'blur'}),
