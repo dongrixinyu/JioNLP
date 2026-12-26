@@ -23,7 +23,8 @@ import time
 import traceback
 
 from jionlp.rule.rule_pattern import TIME_CHAR_STRING, \
-    FAKE_POSITIVE_START_STRING, FAKE_POSITIVE_END_STRING, FAKE_POSITIVE_TIME_PATTERN
+    FAKE_POSITIVE_START_STRING, FAKE_POSITIVE_END_STRING, FAKE_POSITIVE_TIME_PATTERN, \
+    FORMAL_MONTH_NUM_STRING
 from jionlp.rule import extract_parentheses, remove_parentheses
 from jionlp.gadget.time_parser import TimeParser
 
@@ -74,6 +75,7 @@ class TimeExtractor(object):
 
     def _prepare(self):
         self.time_string_pattern = re.compile(TIME_CHAR_STRING)  # 该正则存在假阴风险
+        self.formal_month_pattern = re.compile(FORMAL_MONTH_NUM_STRING + r'月')
         self.fake_positive_time_pattern = re.compile(FAKE_POSITIVE_TIME_PATTERN)
 
         self.fake_positive_start_pattern = re.compile(FAKE_POSITIVE_START_STRING)
@@ -129,6 +131,13 @@ class TimeExtractor(object):
                             # 说明非真实年份，跳回
                             bias += offset[1]
                             continue
+
+                    # 网格搜索可能截取大写月份的后缀；用原文位置复核数字边界。
+                    entity_start = candidate['offset'][0] + bias + offset[0]
+                    if (self.formal_month_pattern.match(true_string)
+                            and not self.formal_month_pattern.match(text, entity_start)):
+                        bias += offset[1]
+                        continue
 
                     if with_parsing:
                         time_entity_list.append(
@@ -265,24 +274,23 @@ class TimeExtractor(object):
         idx_count = 0
         time_candidates_list = list()
         while idx_count < text_length:
-            matched_res = self.time_string_pattern.search(text[idx_count:])
+            # 保留前文字符，使候选规则中的负向后视能检查真实边界。
+            matched_res = self.time_string_pattern.search(text, idx_count)
             # print(matched_res)
             if matched_res is not None:
                 if self.fake_positive_time_pattern.search(matched_res.group()) is not None:
-                    idx_count += matched_res.span()[1]
+                    idx_count = matched_res.end()
                     continue
                 if len(matched_res.group()) > 1:
                     time_candidates_list.append(
                         {'time_candidate': matched_res.group(),
-                         'offset': [idx_count + matched_res.span()[0],
-                                    idx_count + matched_res.span()[1]]})
+                         'offset': list(matched_res.span())})
                 elif matched_res.group() in self.single_char_time:
                     # 可能误打 “春”、“夏” 等单字符时间表达，故在此加入
                     time_candidates_list.append(
                         {'time_candidate': matched_res.group(),
-                         'offset': [idx_count + matched_res.span()[0],
-                                    idx_count + matched_res.span()[1]]})
-                idx_count += matched_res.span()[1]
+                         'offset': list(matched_res.span())})
+                idx_count = matched_res.end()
             else:
                 break
 
