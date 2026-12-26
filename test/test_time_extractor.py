@@ -23,6 +23,11 @@ EXTRACT_POSITIVE_CASES = [
     pytest.param('上上个月五号', [{'text': '上上个月五号', 'offset': [0, 6], 'type': 'time_point'}], id='上上个月五号'),
     pytest.param('下下个季度', [{'text': '下下个季度', 'offset': [0, 5], 'type': 'time_span'}], id='下下个季度'),
     pytest.param('去年年底', [{'text': '去年年底', 'offset': [0, 4], 'type': 'time_span'}], id='去年年底'),
+    pytest.param('最近一个月', [{'text': '最近一个月', 'offset': [0, 5], 'type': 'time_span'}], id='issue184_最近一个月'),
+    pytest.param('近一个月', [{'text': '近一个月', 'offset': [0, 4], 'type': 'time_span'}], id='issue184_近一个月'),
+    pytest.param('请查询最近一个月的天气', [{'text': '最近一个月', 'offset': [3, 8], 'type': 'time_span'}], id='issue184_句子中的最近一个月'),
+    pytest.param('最近10分钟', [{'text': '最近10分钟', 'offset': [0, 6], 'type': 'time_span'}], id='issue184_最近10分钟'),
+    pytest.param('最近的3个月', [{'text': '最近的3个月', 'offset': [0, 6], 'type': 'time_span'}], id='issue184_最近的3个月'),
     pytest.param('12月月底', [{'text': '12月月底', 'offset': [0, 5], 'type': 'time_span'}], id='12月月底'),
     pytest.param('六月六月中旬这样子', [{'text': '六月中旬', 'offset': [2, 6], 'type': 'time_span'}], id='六月六月中旬'),
     pytest.param('十二月月底', [{'text': '十二月月底', 'offset': [0, 5], 'type': 'time_span'}], id='十二月月底'),
@@ -53,6 +58,9 @@ EXTRACT_NEGATIVE_CASES = [
     '调高24点5度',
     '升高10点五度',
     '查询202403073计划',
+    '最近他很忙。',
+    '这个地方离学校最近。',
+    '最近',
 ]
 
 HALF_HOUR_SPAN_CASES = [
@@ -93,3 +101,15 @@ class TestTimeExtractor:
             },
         }]
         assert actual == expected, f'\n输入: {text!r}'
+
+    def test_recent_month_with_parsing(self):
+        text = '请查询最近一个月的天气'
+        actual = jio.ner.extract_time(
+            text, time_base=FIXED_TIME_BASE, with_parsing=True)
+        expected = [{
+            'text': '最近一个月',
+            'offset': [3, 8],
+            'type': 'time_span',
+            'detail': jio.parse_time('最近一个月', time_base=FIXED_TIME_BASE),
+        }]
+        assert actual == expected
