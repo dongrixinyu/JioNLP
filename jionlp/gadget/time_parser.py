@@ -1091,6 +1091,20 @@ class TimeParser(TimeUtility):
                         _, second_full_time_handler, _, blur_time = self.parse_time_point(
                             second_time_string, self.time_base_handler)
 
+                        # 口语中的「12点到1点」跨过中午，末端未指定时段时取下午。
+                        # 仅处理同日、无时段修饰的点钟写法，不改动明确日期或24小时制。
+                        if (first_full_time_handler[:3] == second_full_time_handler[:3]
+                                and first_full_time_handler[3] == 12
+                                and 1 <= second_full_time_handler[3] <= 11
+                                and not self.hour_limitation_pattern.search(first_time_string)
+                                and re.search(r'(?<![0-9零〇一二两三四五六七八九十])(?:12|十二)点',
+                                              first_time_string)
+                                and re.match(r'(?:[1-9]|1[01]|十[一]?|[一两二三四五六七八九])点',
+                                             second_time_string)
+                                and (self.hour_minute_second_pattern.fullmatch(second_time_string)
+                                     or self.hour_limit_minute_pattern.fullmatch(second_time_string))):
+                            second_full_time_handler[3] += 12
+
                         # 对于 time_span 且 second_full_time_handler 的 时分秒，分别为 [..., 10, -1, -1]，
                         # 须将其补全为 [..., 10, 0, 0]。
                         if second_full_time_handler[3] > -1 and second_full_time_handler[4:] == [-1, -1]:
