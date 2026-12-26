@@ -188,7 +188,16 @@ class LocationRecognizer(object):
                         [[country, world_loc[continent][country]['full_name']],
                          city])
                     
+        country_rows = dict()
+        city_rows = dict()
+        for idx, (countries, city) in enumerate(world_administrative_map_list):
+            for name in countries:
+                if name is not None:
+                    country_rows.setdefault(name, set()).add(idx)
+            if city is not None:
+                city_rows.setdefault(city, set()).add(idx)
         self.world_administrative_map_list = world_administrative_map_list
+        self._world_name_index = (world_administrative_map_list, country_rows, city_rows)
         
     def get_china_candidates(self, location):
         """ 从地址中获取所有可能涉及到的候选地址，
@@ -224,9 +233,19 @@ class LocationRecognizer(object):
         if self.world_administrative_map_list is None:
             self._prepare()
             
+        admin_items = self.world_administrative_map_list
+        index = getattr(self, '_world_name_index', None)
+        if type(location) is str and index is not None and index[0] is admin_items:
+            city_name = location.replace('市', '')
+            rows = set(index[1].get(location, ()))
+            rows.update(index[2].get(location, ()))
+            rows.update(index[2].get(city_name, ()))
+            # Keep the original order and matching logic, including duplicates.
+            admin_items = [admin_items[idx] for idx in sorted(rows)]
+
         level_list = ['country', 'city']
         candidate_admin_list = []  # 候选列表
-        for admin_item in self.world_administrative_map_list:
+        for admin_item in admin_items:
             count = 0
             for idx, name_item in enumerate(admin_item):
                 match_flag = False
