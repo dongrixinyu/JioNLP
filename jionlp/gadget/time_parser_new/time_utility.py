@@ -222,10 +222,16 @@ class TimeUtility(object):
 
         return datetime.datetime(*new_handler)
 
+    _CLEANSING_TRANS = str.maketrans(
+        '０１２３４５６７８９．－：／○',
+        '0123456789.-:/〇',
+    )
+
     @staticmethod
     def _cleansing(time_string):
         # 「○」(U+25CB) 常被误输入或 OCR 成「〇」(U+3007)，如 二○二六年
-        return time_string.strip().replace('○', '〇')  # .replace(' ', '')
+        # 将全角数字与常见全角日期/时间标点转换为半角，避免正则误判或漏匹配
+        return time_string.strip().translate(TimeUtility._CLEANSING_TRANS)  # .replace(' ', '')
 
     def time_handler2standard_time(self, first_time_handler, second_time_handler):
         """ 将 time handler 转换为标准时间格式字符串

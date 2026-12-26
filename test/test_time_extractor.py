@@ -38,10 +38,16 @@ EXTRACT_POSITIVE_CASES = [
     pytest.param('9月21号下午5点~9月22号上午5点你在干什么', [{'text': '9月21号下午5点~9月22号上午5点', 'offset': [0, 19], 'type': 'time_span'}], id='9月21号下午5点~22号上午5点'),
     pytest.param('本判决于二○二六年三月十四日作出。', [{'text': '二○二六年三月十四日', 'offset': [4, 14], 'type': 'time_point'}], id='二○二六年三月十四日'),
     pytest.param('○ 第一项：三月十四日开庭', [{'text': '三月十四日', 'offset': [6, 11], 'type': 'time_point'}], id='○项目符号不并入时间'),
+    pytest.param('本院于２０２６年３月１４日立案受理。', [{'text': '２０２６年３月１４日', 'offset': [3, 13], 'type': 'time_point'}], id='issue333_全角年月日'),
+    pytest.param('本院于２０２６－０３－１４立案受理。', [{'text': '２０２６－０３－１４', 'offset': [3, 13], 'type': 'time_point'}], id='issue333_全角连字符日期'),
+    pytest.param('本院于２０２６．０３．１４立案受理。', [{'text': '２０２６．０３．１４', 'offset': [3, 13], 'type': 'time_point'}], id='issue333_全角点号日期'),
+    pytest.param('本院于２０２６／０３／１４立案受理。', [{'text': '２０２６／０３／１４', 'offset': [3, 13], 'type': 'time_point'}], id='issue333_全角斜杠日期'),
+    pytest.param('庭审于１４：３０准时开始。', [{'text': '１４：３０', 'offset': [3, 8], 'type': 'time_point'}], id='issue333_全角冒号时刻'),
 ]
 
 EXTRACT_NEGATIVE_CASES = [
     '身份证号140302197706220124。',
+    '身份证号１４０３０２１９７７０６２２０１２４。',
     '这个玩具一点都不好玩。',
     '黎明主演的电影已上映。',
     '一日之计在于晨...',
@@ -111,5 +117,21 @@ class TestTimeExtractor:
             'offset': [3, 8],
             'type': 'time_span',
             'detail': jio.parse_time('最近一个月', time_base=FIXED_TIME_BASE),
+        }]
+        assert actual == expected
+
+    def test_fullwidth_date_with_parsing(self):
+        text = '本院于２０２６年３月１４日立案受理。'
+        actual = jio.ner.extract_time(
+            text, time_base=FIXED_TIME_BASE, with_parsing=True)
+        expected = [{
+            'text': '２０２６年３月１４日',
+            'offset': [3, 13],
+            'type': 'time_point',
+            'detail': {
+                'type': 'time_point',
+                'definition': 'accurate',
+                'time': ['2026-03-14 00:00:00', '2026-03-14 23:59:59'],
+            },
         }]
         assert actual == expected
