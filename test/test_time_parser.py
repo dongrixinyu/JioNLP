@@ -87,12 +87,22 @@ NUMERIC_CASES = [
         {'type': 'time_span', 'definition': 'accurate', 'time': ['2021-09-01 20:01:00', '2021-12-01 18:07:59']}),
     ('09-01', TS_1,
         {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-09-01 00:00:00', '2021-09-01 23:59:59']}),
+    ('２０２６－０３－１４', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2026-03-14 00:00:00', '2026-03-14 23:59:59']}),
+    ('２０２６．３．１４', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2026-03-14 00:00:00', '2026-03-14 23:59:59']}),
+    ('２０２６／０３／１４', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2026-03-14 00:00:00', '2026-03-14 23:59:59']}),
+    ('２０２６－０３－１４ １４：３０：００', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2026-03-14 14:30:00', '2026-03-14 14:30:00']}),
 ]
 
 
 STANDARD_YMD_CASES = [
     ('2015年8月12日', TS_1,
         {'type': 'time_point', 'definition': 'accurate', 'time': ['2015-08-12 00:00:00', '2015-08-12 23:59:59']}),
+    ('２０２６年３月１４日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2026-03-14 00:00:00', '2026-03-14 23:59:59']}),
     ('15年3月2日', TS_1,
         {'type': 'time_point', 'definition': 'accurate', 'time': ['2015-03-02 00:00:00', '2015-03-02 23:59:59']}),
     ('03年2月28日', datetime.datetime(2021, 5, 6),
