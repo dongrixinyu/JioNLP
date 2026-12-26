@@ -42,8 +42,8 @@ class SplitSentence(object):
         self.front_quote_list = {'“', '‘'}
         self.back_quote_list = {'”', '’'}
 
-        self.puncs_coarse_ptn = re.compile('([。“”！？\n])')
-        self.puncs_fine_ptn = re.compile('([，：。;“”；…！!?？\r\n])')
+        self.puncs_coarse_ptn = re.compile('([。“”‘’！？\n])')
+        self.puncs_fine_ptn = re.compile('([，：。;“”‘’；…！!?？\r\n])')
         
     def __call__(self, text, criterion='coarse'):
 
