@@ -38,6 +38,7 @@ class Extractor(object):
         self.extract_parentheses_pattern = None
         self.remove_parentheses_pattern = None
         self.parentheses_pattern = PARENTHESES_PATTERN
+        self.remove_parentheses_chars = None
         self.parentheses_dict = None
         self.redundant_pattern = None
         self.redundant_pattern_chars = None
@@ -452,6 +453,7 @@ class Extractor(object):
         """
         if self.email_pattern is None:
             self.email_pattern = re.compile(EMAIL_PATTERN)
+        if self.email_prefix_pattern is None:
             self.email_prefix_pattern = re.compile(EMAIL_PREFIX_PATTERN, re.I)
 
         text = ''.join(['龥', text, '龥'])
@@ -556,16 +558,16 @@ class Extractor(object):
             str: 删除括号及括号中内容后的文本
 
         """
-        if self.remove_parentheses_pattern is None or self.parentheses_pattern != parentheses:
-            self.parentheses_pattern = parentheses
+        if self.remove_parentheses_pattern is None or self.remove_parentheses_chars != parentheses:
+            self.remove_parentheses_chars = parentheses
 
-            p_length = len(self.parentheses_pattern)
+            p_length = len(parentheses)
             remove_pattern_list = list()
             remove_pattern_format = '{left}[^{left}{right}]*{right}'
             
             for i in range(0, p_length, 2):
-                left = re.escape(self.parentheses_pattern[i])
-                right = re.escape(self.parentheses_pattern[i + 1])
+                left = re.escape(parentheses[i])
+                right = re.escape(parentheses[i + 1])
                 remove_pattern_list.append(
                     remove_pattern_format.format(left=left, right=right))
                 
@@ -594,10 +596,10 @@ class Extractor(object):
         """
         if self.cell_phone_pattern is None:
             self.cell_phone_pattern = re.compile(CELL_PHONE_PATTERN)
-            self.phone_prefix_pattern = re.compile(PHONE_PREFIX_PATTERN, re.I)
 
         if self.landline_phone_pattern is None:
             self.landline_phone_pattern = re.compile(LANDLINE_PHONE_PATTERN)
+        if self.phone_prefix_pattern is None:
             self.phone_prefix_pattern = re.compile(PHONE_PREFIX_PATTERN, re.I)
         
         text = ''.join(['#', text, '#'])
