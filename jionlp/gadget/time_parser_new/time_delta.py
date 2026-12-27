@@ -132,6 +132,15 @@ class TimeDeltaParser(TimeUtility):
         self.second_1_delta_span_pattern = re.compile(r'(?<=(——|--|~~|～～|－－))([^到至\-—~～]+)')
         self.second_2_delta_span_pattern = re.compile(r'(?<=[到至－—\-~～])([^到至－\-—~～]+)')
 
+        # 省略介词的范围，如 `两三分钟`、`十五六天`、`一小时二三十分钟`
+        # 以 `分` 结尾的不处理，多为时刻或分数，如 `八点三四十分`、`考了七八十分`；
+        # `七八年` 指年份，也不处理，但 `十五六年` 仍为范围
+        self.sequential_delta_span_pattern = re.compile(
+            r'(?<![一二两三四五六七八九])'
+            r'(?!.*[一二两三四五六七八九]{2}[十百千万]*分$)'
+            r'(?=一二|一两|二三|(?<!十)两三|三四|三五|四五|五六|六七|七八|八九)(.)(.)'
+            r'(?![一二两三四五六七八九零]|(?<=(?<![十百千万])[^两][^两])年)')
+
         # 特殊时间表述
         self.special_time_delta_pattern = re.compile(
             r'(' + SINGLE_NUM_STRING + r'天' + SINGLE_NUM_STRING + '[夜晚]|' + \
@@ -166,10 +175,18 @@ class TimeDeltaParser(TimeUtility):
         else:
             return first_time_string, second_time_string
 
-    def parse_delta_span_2_2_delta(self, time_string):
+    def parse_delta_span_2_2_delta(self, time_string, time_type=None):
         """时间段存在范围型表示，如 `6到9天`，`3个月到3年` 等。
         但有一些是较为特殊的，如`两三分钟`、`七八个小时` 等等。中间的介词被省略了。
+        其中 `七八年` 仍指年份；`三四日` 默认指日期，除非 time_type 为 `time_delta`。
         """
+        first_string = self.sequential_delta_span_pattern.sub(r'\1', time_string)
+        second_string = self.sequential_delta_span_pattern.sub(r'\2', time_string)
+        if first_string != time_string \
+                and self.standard_delta_pattern.search(time_string) \
+                and not self.exception_standard_delta_pattern.search(first_string + second_string) \
+                and (time_type == 'time_delta' or not self.ambivalent_delta_point_pattern.search(time_string)):
+            return first_string, second_string
 
         if self.first_delta_span_pattern.search(time_string):
             first_string = self.first_delta_span_pattern.search(time_string).group()
@@ -186,7 +203,8 @@ class TimeDeltaParser(TimeUtility):
         return first_string, second_string
 
     def parse_time_delta_span(self, time_string, time_type=None):
-        first_time_string, second_time_string = self.parse_delta_span_2_2_delta(time_string)
+        first_time_string, second_time_string = self.parse_delta_span_2_2_delta(
+            time_string, time_type=time_type)
         if first_time_string is not None and second_time_string is not None:
             time_type = 'time_delta'
             first_time_string, second_time_string = self._compensate_delta_string(
@@ -388,10 +406,11 @@ class TimeDeltaParser(TimeUtility):
                 delta_num_string = delta_num.group()
                 time_delta = float(self._char_num2num(delta_num_string))
             if '半' in time_string:
-                if time_delta > 0:
+                # `半` 只计入其所在的单位，如 `半小时两三分钟` 中的 `两三分钟`、`两三天半小时` 中的 `两三天` 不加 0.5
+                rest_string = time_string[delta.end():]
+                if '半' in delta_string or rest_string.startswith('半') \
+                        and (pattern.match(rest_string) or not re.match('半[个年月天小钟分]', rest_string)):
                     time_delta += 0.5
-                else:
-                    time_delta = 0.5
                 time_definition = 'blur'
 
             if '多' in time_string or '余' in time_string:
