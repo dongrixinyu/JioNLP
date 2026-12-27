@@ -22,7 +22,7 @@ import re
 import time
 import traceback
 
-from jionlp.rule.rule_pattern import TIME_CHAR_STRING, \
+from jionlp.rule.rule_pattern import TIME_CHAR_STRING, DELTA_SUB, \
     FAKE_POSITIVE_START_STRING, FAKE_POSITIVE_END_STRING, FAKE_POSITIVE_TIME_PATTERN
 from jionlp.rule import extract_parentheses, remove_parentheses
 from jionlp.gadget.time_parser import TimeParser
@@ -93,6 +93,14 @@ class TimeExtractor(object):
 
         self.parse_time = TimeParser()
 
+        # 用于 rule 7：范围的首字与前文组成 `第三`、`周二`、`初三`、`一点二` 等，或范围后紧跟 `后`、`代`、`半` 等
+        self.not_span_start_pattern = re.compile(
+            r'(第.|(周|星期|礼拜)[一二三四五六]|初[一二三四五六七八九十]|大年三|双十|'
+            r'[零一二两三四五六七八九十\d]点[^两])$')
+        self.not_span_end_pattern = re.compile('多?(' + DELTA_SUB + '|以[上下]|代|半|钟)')
+        # 被 `的` 或空格隔开的两个数字，如 `十月十的十五六天`
+        self.separated_num_pattern = re.compile('[零一二两三四五六七八九十百千万][的 ]+[零一二两三四五六七八九十百千万]')
+
     def __call__(self, text, time_base=None, with_parsing=True, ret_all=False,
                  ret_type='str', ret_future=False, period_results_num=None):
         if self.parse_time is None:
@@ -113,7 +121,8 @@ class TimeExtractor(object):
                 true_string, result, offset = self.grid_search(
                     candidate['time_candidate'][bias:], time_base=time_base,
                     ret_type=ret_type, ret_future=ret_future,
-                    period_results_num=period_results_num)
+                    period_results_num=period_results_num,
+                    previous_text=candidate['time_candidate'][:bias])
 
                 if true_string is not None:
 
@@ -182,7 +191,8 @@ class TimeExtractor(object):
         """
 
     def grid_search(self, time_candidate, time_base=None,
-                    ret_type='str', ret_future=False, period_results_num=None):
+                    ret_type='str', ret_future=False, period_results_num=None,
+                    previous_text=''):
         """ 全面搜索候选时间字符串，从长至短，较优 """
         if time_base is None:
             time_base = time.time()
@@ -229,6 +239,38 @@ class TimeExtractor(object):
                         sub_string_for_parse, time_base=time_base, strict=True,
                         ret_type=ret_type, ret_future=ret_future,
                         period_results_num=period_results_num)
+
+                    # rule 7: `两三天` 等省略介词的范围，若前后文表明另有所指，则不可截取，
+                    # 如 `两三天后`、`七八十年代`、`第三四天`、`周二三个小时`、`一点二三小时`。
+                    # `一两天` 原本即可整体解析，无需检查前后文。连同后一字检查，以免 `两三分钟` 被截为 `两三分`
+                    span_pattern = self.parse_time.time_delta.sequential_delta_span_pattern
+                    next_char = time_candidate[offset[1]: offset[1] + 1]
+                    if result['type'] == 'time_delta' and span_pattern.search(sub_string_for_parse + next_char):
+                        span_list = list(span_pattern.finditer(sub_string + next_char))
+                        if not span_list:  # 两个数字在原文中并不相邻，如 `初二的三天`
+                            continue
+                        if span_list[0].group() != '一两' \
+                                and self.not_span_start_pattern.search(previous_text + time_candidate[:j + 1]):
+                            continue
+                        if span_list[-1].group() != '一两' \
+                                and self.not_span_end_pattern.match(time_candidate[offset[1]:]):
+                            continue
+
+                        # rule 8: 若范围之前另有时间，则先返回该时间，如 `每周两三天` 中的 `每周`，
+                        # `上半年两三天` 中的 `上半年`（而非 `半年两三天`），`五一的两三天` 中的 `五一`。
+                        # `十五六天` 等不可从 `十` 后断开
+                        former_part = sub_string[:span_list[-1].start()].rstrip('零一二两三四五六七八九十百千万')
+                        for former_end in (j + len(former_part), j):
+                            former_res = self.grid_search(
+                                time_candidate[:former_end], time_base, ret_type, ret_future,
+                                period_results_num, previous_text)
+                            if former_res[0] is not None \
+                                    and (former_res[2][0] < j or former_res[1]['type'] != 'time_delta'):
+                                return former_res
+
+                        # 数字在原文中须相连，如 `十月十的十五六天` 中的 `十的十五六天` 不可视为 `十十五六天`
+                        if self.separated_num_pattern.search(sub_string):
+                            continue
 
                     return sub_string, result, offset
                 except (ValueError, Exception):

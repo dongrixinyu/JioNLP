@@ -751,6 +751,27 @@ DURATION_AND_LEGAL_CASES = [
     ('3~6个月', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'month': 3.0}, {'month': 6.0}]}),
     ('100到200个小时', None,
         {'type': 'time_delta', 'definition': 'blur', 'time': [{'hour': 100.0}, {'hour': 200.0}]}),
+    ('两三分钟', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'minute': 2.0}, {'minute': 3.0}]}),
+    ('一两天', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'day': 1.0}, {'day': 2.0}]}),
+    ('三五个工作日', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'workday': 3.0}, {'workday': 5.0}]}),
+    ('两三年', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'year': 2.0}, {'year': 3.0}]}),
+    ('十五六天', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'day': 15.0}, {'day': 16.0}]}),
+    ('十五六年', None, {'type': 'time_delta', 'definition': 'blur', 'time': [{'year': 15.0}, {'year': 16.0}]}),
+    ('一年零两三个月', None,
+        {'type': 'time_delta', 'definition': 'blur', 'time': [{'year': 1.0, 'month': 2.0}, {'year': 1.0, 'month': 3.0}]}),
+    ('半小时两三分钟', None,
+        {'type': 'time_delta', 'definition': 'blur', 'time': [{'hour': 0.5, 'minute': 2.0}, {'hour': 0.5, 'minute': 3.0}]}),
+    ('两三天半小时', None,
+        {'type': 'time_delta', 'definition': 'blur', 'time': [{'day': 2.0, 'hour': 0.5}, {'day': 3.0, 'hour': 0.5}]}),
+    ('两天半天', None, {'type': 'time_delta', 'definition': 'blur', 'time': {'day': 2.5}}),
+    ('一小时二三十分钟', None,
+        {'type': 'time_delta', 'definition': 'blur', 'time': [{'hour': 1.0, 'minute': 20.0}, {'hour': 1.0, 'minute': 30.0}]}),
+    ('一两天两三个小时', None,
+        {'type': 'time_delta', 'definition': 'blur', 'time': [{'day': 1.0, 'hour': 2.0}, {'day': 2.0, 'hour': 3.0}]}),
+    ('七八年', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1978-01-01 00:00:00', '1978-12-31 23:59:59']}),
+    ('三四日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-06-04 00:00:00', '2021-06-04 23:59:59']}),
 ]
 
 
@@ -1221,6 +1242,11 @@ class TestTimeDelta:
     @pytest.mark.parametrize('text, time_base, expected', DELTA_TO_POINT_OR_SPAN_CASES, ids=_make_ids(DELTA_TO_POINT_OR_SPAN_CASES))
     def test_delta_to_point_or_span(self, text, time_base, expected):
         _assert_parse_time(text, time_base, expected)
+
+    def test_sequential_range_as_delta(self):
+        # `三四日` 默认指日期，指定 time_type 时为 3 到 4 天
+        assert jio.parse_time('三四日', time_type='time_delta') == {
+            'type': 'time_delta', 'definition': 'blur', 'time': [{'day': 3.0}, {'day': 4.0}]}
 
     @pytest.mark.parametrize('text, time_base, expected', ORDINAL_DELTA_CASES, ids=_make_ids(ORDINAL_DELTA_CASES))
     def test_ordinal_delta(self, text, time_base, expected):
