@@ -54,6 +54,8 @@ class LocationParser(object):
                             若为 False，则返回 省、市、县区 三级信息
         change2new(bool): 若为 True，则遇到旧有地名，自动转为当前最新的地址，如黑龙江伊春市美溪区
                           自动转为黑龙江伊春市伊美区；若为 False，则按旧地名返回
+        admin_code(bool): 若为 True，附加 province_code、city_code 和 county_code，
+                          按最终返回的地名查找六位行政区划编码（字符串），无法匹配的层级返回 None。
 
     Returns:
         dict[str,]: 字典格式，如上例所示。
@@ -144,6 +146,7 @@ class LocationParser(object):
         china_loc = china_location_loader(detail=self.town_village)
         china_change_loc = china_location_change_loader()
         self._mapping(china_loc, china_change_loc)
+        self._china_loc = china_loc
 
         self.loc_level_key_list = ['省', '市', '县']
         if self.town_village:
@@ -229,7 +232,23 @@ class LocationParser(object):
             # 有异常别名，需跳过
             return False
 
-    def __call__(self, location_text, town_village=False, change2new=True):
+    def __call__(self, location_text, town_village=False, change2new=True, admin_code=False):
+        result = self._parse_location(location_text, town_village, change2new)
+        if admin_code:
+            province = self._china_loc.get(result['province'], {})
+            # 省直辖县在词典中有占位市名，解析结果中不返回该市及其编码。
+            city = province.get(result['city'] or '省直辖行政区划', {})
+            county = city.get(result['county'], {})
+            # _mapping 将不同的开发区名称缩成同一个简称，只在市内唯一时返回编码。
+            if result['county'] == '经济技术开发区':
+                zones = [city[name] for name in city if name.endswith('经济技术开发区')]
+                county = zones[0] if len(zones) == 1 else {}
+            result['province_code'] = province.get('_admin_code')
+            result['city_code'] = city.get('_admin_code') if result['city'] else None
+            result['county_code'] = county.get('_admin_code')
+        return result
+
+    def _parse_location(self, location_text, town_village, change2new):
 
         self.town_village = town_village
         if self.administrative_map_list is None:
