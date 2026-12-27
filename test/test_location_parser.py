@@ -219,3 +219,27 @@ def test_location_parser(text, town_village, change2new, expected):
     assert actual == expected, (
         f'\n输入: {text!r}, town_village={town_village}, change2new={change2new}'
     )
+
+
+@pytest.mark.parametrize('text, change2new, codes', [
+    ('四川省', True, ('510000', None, None)),
+    ('成都', True, ('510000', '510100', None)),
+    ('北京市海淀区', True, ('110000', '110000', '110108')),
+    ('湖北省仙桃市', True, ('420000', None, '429004')),
+    ('柳州地区忻城县', True, ('450000', '451300', '451321')),
+    ('湖北省襄樊市', False, ('420000', None, None)),
+    ('秦皇岛市经济技术开发区', True, ('130000', '130300', '130371')),
+    ('长春经济技术开发区', True, ('220000', '220100', None)),
+    ('西湖区', True, (None, None, None)),
+    ('未知', True, (None, None, None)),
+])
+def test_location_admin_code(text, change2new, codes):
+    expected = jio.parse_location(text, change2new=change2new)
+    actual = jio.parse_location(text, change2new=change2new, admin_code=True)
+    assert actual == dict(expected, province_code=codes[0], city_code=codes[1], county_code=codes[2])
+
+
+def test_location_admin_code_with_town():
+    result = jio.parse_location('江西省南昌市新建区松湖镇', town_village=True, admin_code=True)
+    assert result['town'] == '松湖镇'
+    assert result['county_code'] == '360112'
