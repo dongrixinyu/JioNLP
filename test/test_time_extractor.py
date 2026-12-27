@@ -38,6 +38,10 @@ EXTRACT_POSITIVE_CASES = [
     pytest.param('9月21号下午5点~9月22号上午5点你在干什么', [{'text': '9月21号下午5点~9月22号上午5点', 'offset': [0, 19], 'type': 'time_span'}], id='9月21号下午5点~22号上午5点'),
     pytest.param('本判决于二○二六年三月十四日作出。', [{'text': '二○二六年三月十四日', 'offset': [4, 14], 'type': 'time_point'}], id='二○二六年三月十四日'),
     pytest.param('○ 第一项：三月十四日开庭', [{'text': '三月十四日', 'offset': [6, 11], 'type': 'time_point'}], id='○项目符号不并入时间'),
+    pytest.param('去年国庆期间', [{'text': '去年国庆期间', 'offset': [0, 6], 'type': 'time_span'}], id='issue127_去年国庆期间'),
+    pytest.param('五一期间', [{'text': '五一期间', 'offset': [0, 4], 'type': 'time_span'}], id='issue127_五一期间'),
+    pytest.param('十一期间', [{'text': '十一期间', 'offset': [0, 4], 'type': 'time_span'}], id='issue127_十一期间'),
+    pytest.param('活动期间消费者权益日', [{'text': '期间消费者权益日', 'offset': [2, 10], 'type': 'time_point'}], id='issue127_活动期间消费者权益日'),
 ]
 
 EXTRACT_NEGATIVE_CASES = [

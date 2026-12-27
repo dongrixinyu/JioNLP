@@ -705,6 +705,34 @@ FESTIVAL_CASES = [
 ]
 
 
+FESTIVAL_PERIOD_CASES = [
+    ('去年国庆期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2020-10-01 00:00:00', '2020-10-07 23:59:59']}),
+    ('今年国庆期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-10-01 00:00:00', '2021-10-07 23:59:59']}),
+    ('国庆节期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-10-01 00:00:00', '2021-10-07 23:59:59']}),
+    ('2020年国庆期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2020-10-01 00:00:00', '2020-10-07 23:59:59']}),
+    ('十一期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-10-01 00:00:00', '2021-10-07 23:59:59']}),
+    ('五一期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-05-01 00:00:00', '2021-05-05 23:59:59']}),
+    ('劳动节期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-05-01 00:00:00', '2021-05-05 23:59:59']}),
+    ('去年五一期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2020-05-01 00:00:00', '2020-05-05 23:59:59']}),
+    ('双十一期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-11-11 00:00:00', '2021-11-11 23:59:59']}),
+    ('元旦期间', {'year': 2021},
+        {'type': 'time_span', 'definition': 'blur', 'time': ['2021-01-01 00:00:00', '2021-01-01 23:59:59']}),
+    ('活动期间消费者权益日', {'year': 2021},
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-03-15 00:00:00', '2021-03-15 23:59:59']}),
+    ('期间消费者权益日', {'year': 2021},
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-03-15 00:00:00', '2021-03-15 23:59:59']}),
+]
+
+
 DURATION_AND_LEGAL_CASES = [
     ('4周', None, {'type': 'time_delta', 'definition': 'accurate', 'time': {'day': 28.0}}),
     ('4周年', None, {'type': 'time_delta', 'definition': 'accurate', 'time': {'year': 4.0}}),
@@ -1209,6 +1237,10 @@ class TestLunarSolarTermFestival:
     @pytest.mark.parametrize('text, time_base, expected', FESTIVAL_CASES, ids=_make_ids(FESTIVAL_CASES))
     def test_festival(self, text, time_base, expected):
         _assert_parse_time(text, time_base, expected)
+
+    @pytest.mark.parametrize('text, time_base, expected', FESTIVAL_PERIOD_CASES, ids=_make_ids(FESTIVAL_PERIOD_CASES))
+    def test_festival_period(self, text, time_base, expected):
+        _assert_parse_time(text, time_base, expected, strict=True)
 
 
 class TestTimeDelta:

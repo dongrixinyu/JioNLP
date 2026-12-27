@@ -475,10 +475,11 @@ class TimeParser(TimeUtility):
 
         # 公历固定节日
         self.year_fixed_solar_festival_pattern = re.compile(
-            ''.join([bracket_absence(YEAR_STRING), FIXED_SOLAR_FESTIVAL]))
+            ''.join([bracket_absence(YEAR_STRING), FIXED_SOLAR_FESTIVAL, r'(期间)?']))
 
         # 限定年 公历固定节日
-        self.limit_year_fixed_solar_festival_pattern = re.compile(bracket(LIMIT_YEAR_STRING) + FIXED_SOLAR_FESTIVAL)
+        self.limit_year_fixed_solar_festival_pattern = re.compile(
+            ''.join([bracket(LIMIT_YEAR_STRING), FIXED_SOLAR_FESTIVAL, r'(期间)?']))
 
         # 农历固定节日
         self.year_fixed_lunar_festival_pattern = re.compile(
@@ -721,6 +722,15 @@ class TimeParser(TimeUtility):
             '地球日': [4, 22], '护士节': [5, 12], '三一五': [3, 15], '消费者权益日': [3, 15],
             '三.一五': [3, 15], '三·一五': [3, 15], '双11': [11, 11], '双十一': [11, 11],
             '双十二': [12, 12], '双12': [12, 12]
+        }
+
+        # 公历固定节日的常规“期间”起止范围（标记为 blur，不覆盖具体年份调休）
+        self.fixed_solar_holiday_period_dict = {
+            '五一': [[5, 1], [5, 5]],
+            '劳动节': [[5, 1], [5, 5]],
+            '国庆节': [[10, 1], [10, 7]],
+            '国庆': [[10, 1], [10, 7]],
+            '十一': [[10, 1], [10, 7]],
         }
 
         # 农历固定节日
@@ -4520,47 +4530,46 @@ class TimeParser(TimeUtility):
 
         return first_time_point.handler(), second_time_point.handler(), 'time_span', 'accurate'
 
-    def normalize_year_fixed_solar_festival(self, time_string):
-        """ 解析 `公历固定节日` 时间 """
-        time_point = TimePoint()
+    def _normalize_fixed_solar_festival(self, time_string, year):
+        """ 解析公历固定节日；带“期间”后缀时返回模糊时间段。 """
+        first_time_point, second_time_point = self._time_point()
+        first_time_point.year = year
+        second_time_point.year = year
 
-        year = self._normalize_year(time_string, self.time_base_handler)
-        time_point.year = year if year is not None else self.time_base_handler[0]
-
+        matched_festival = None
         # 默认必然已匹配某节日
         # 按照长度从长到短匹配，避免重复
         for festival, date in sorted(self.fixed_solar_holiday_dict.items(), key=lambda item: len(item[0]),
                                      reverse=True):
             if festival in time_string:
-                time_point.month = date[0]
-                time_point.day = date[1]
+                matched_festival = festival
+                first_time_point.month, first_time_point.day = date
+                second_time_point.month, second_time_point.day = date
                 break
 
-        if time_point.day < 0:
+        if first_time_point.day < 0:
             raise ValueError('The given time string `{}` is illegal.'.format(time_string))
 
-        return time_point.handler(), time_point.handler(), 'time_point', 'accurate'
+        if time_string.endswith('期间'):
+            period_range = self.fixed_solar_holiday_period_dict.get(matched_festival)
+            if period_range is not None:
+                first_time_point.month, first_time_point.day = period_range[0]
+                second_time_point.month, second_time_point.day = period_range[1]
+            return first_time_point.handler(), second_time_point.handler(), 'time_span', 'blur'
+
+        return first_time_point.handler(), second_time_point.handler(), 'time_point', 'accurate'
+
+    def normalize_year_fixed_solar_festival(self, time_string):
+        """ 解析 `公历固定节日` 时间 """
+        year = self._normalize_year(time_string, self.time_base_handler)
+        year = year if year is not None else self.time_base_handler[0]
+        return self._normalize_fixed_solar_festival(time_string, year)
 
     def normalize_limit_year_fixed_solar_festival(self, time_string):
         """ 解析 `限定年 公历固定节日` 时间 """
-        time_point = TimePoint()
-
-        time_point.year, _ = self._normalize_limit_year(
+        year, _ = self._normalize_limit_year(
             time_string, self.time_base_handler)
-
-        # 默认必然已匹配某节日
-        # 按照长度从长到短匹配，避免重复
-        for festival, date in sorted(self.fixed_solar_holiday_dict.items(), key=lambda item: len(item[0]),
-                                     reverse=True):
-            if festival in time_string:
-                time_point.month = date[0]
-                time_point.day = date[1]
-                break
-
-        if time_point.day < 0:
-            raise ValueError('The given time string `{}` is illegal.'.format(time_string))
-
-        return time_point.handler(), time_point.handler(), 'time_point', 'accurate'
+        return self._normalize_fixed_solar_festival(time_string, year)
 
     def normalize_year_fixed_lunar_festival(self, time_string):
         """ 解析 `农历固定节日` 时间 """
