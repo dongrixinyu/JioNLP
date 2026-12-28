@@ -359,9 +359,18 @@ class TimeParser(TimeUtility):
             ''.join([bracket_absence(YEAR_STRING), bracket_absence(MONTH_STRING),
                      bracket(DAY_STRING), bracket('[、，, ]' + bracket(DAY_STRING)), '+']))
 
+        # 标明`农历`的 `月、日`：`3月18日`、`08月15日`、`三月十八`、`三月初八日`，`日`字可有可无
+        lunar_month_day_string = ''.join([
+            bracket('0?' + LUNAR_MONTH_STRING), bracket(DAY_STRING + I + LUNAR_DAY_STRING + '[日号]?'),
+            absence(TIME_POINT_SUFFIX)])
+
         # `农历年、月、日`：二〇一七年农历正月十九
         self.lunar_year_month_day_pattern = re.compile(
             ''.join([
+                # 农历1962年3月18日/农历一九六二年三月十八/农历8月15日，已标明农历，优先匹配完整的月、日
+                LU, bracket_absence(LUNAR_YEAR_STRING), lunar_month_day_string, I,
+                bracket(LUNAR_YEAR_STRING), LU, lunar_month_day_string, I,  # 1962年农历三月十八
+
                 # 2012年9月初十/9月初十/初十， `日`自证农历
                 LU_A, bracket_absence(LUNAR_YEAR_STRING), LU_A, bracket_absence(LUNAR_MONTH_STRING),
                 SELF_EVI_LUNAR_DAY_STRING, I,
@@ -385,6 +394,10 @@ class TimeParser(TimeUtility):
 
         self.lunar_limit_year_month_day_pattern = re.compile(
             ''.join([
+                # 今年农历8月15日/农历今年8月15日，已标明农历，优先匹配完整的月、日
+                bracket(LIMIT_YEAR_STRING), LU, lunar_month_day_string, I,
+                LU, bracket(LIMIT_YEAR_STRING), lunar_month_day_string, I,
+
                 # 非强制`农历`，根据 `日` 得知为农历日期
                 LU_A, bracket(LIMIT_YEAR_STRING), LU_A, bracket(LUNAR_MONTH_STRING),
                 SELF_EVI_LUNAR_DAY_STRING, I,  # 今年9月初十
@@ -401,6 +414,14 @@ class TimeParser(TimeUtility):
                 LU, bracket(LIMIT_YEAR_STRING), I,  # 农历二〇一二年
                 LU, bracket(LIMIT_YEAR_STRING), bracket(LUNAR_MONTH_STRING), I,  # 农历二零一二年九月
                 bracket(LIMIT_YEAR_STRING), LU, bracket(LUNAR_MONTH_STRING)]))  # 二零一二年农历九月
+
+        # `农历3月18日到3月20日`、`农历3月18日到20日` 中，前半段的 `农历、年、月` 与后半段的 `月、日`
+        self.lunar_span_first_pattern = re.compile(
+            ''.join([r'(?P<year>(', LIMIT_YEAR_STRING, I, LUNAR_YEAR_STRING, ')?', LU,
+                     '(', LIMIT_YEAR_STRING, I, LUNAR_YEAR_STRING, ')?)',
+                     '(?P<month>0?', LUNAR_MONTH_STRING, ')', bracket(DAY_STRING)]))
+        self.lunar_span_second_pattern = re.compile(
+            ''.join(['(?P<month>0?', LUNAR_MONTH_STRING, ')?', bracket(DAY_STRING)]))
 
         # 年、（农历）季节
         self.year_lunar_season_pattern = re.compile(
@@ -807,6 +828,20 @@ class TimeParser(TimeUtility):
             second_time_string = self._carry_blur_hour(first_time_string, second_time_string)
             return first_time_string, second_time_string
 
+    def _carry_lunar(self, first_time_string, second_time_string):
+        """把前半段的「农历」以及后半段省略的年、月接到后半段，如「农历3月18日到20日」。"""
+        first = self.lunar_span_first_pattern.match(first_time_string)
+        second = self.lunar_span_second_pattern.match(second_time_string)
+        if not first or not second:
+            return second_time_string
+        if second.group('month') is None:
+            return first.group('year') + first.group('month') + second_time_string
+        if self._parse_lunar_month_day(second.group('month'))[0] \
+                < self._parse_lunar_month_day(first.group('month'))[0]:
+            # 「农历2020年12月28日到1月5日」已跨年，不能沿用前半段的年份
+            return '农历' + second_time_string
+        return first.group('year') + second_time_string
+
     def _carry_blur_hour(self, first_time_string, second_time_string):
         """把前半段的「下午/晚上」接到纯钟点的后半段。"""
         if self.hour_patterns[1].search(second_time_string):
@@ -1077,6 +1112,7 @@ class TimeParser(TimeUtility):
                     second_time_string = self._compensate_num_month_num(second_time_string)
                     first_time_string, second_time_string = self._compensate_string(
                         time_string, first_time_string, second_time_string)
+                    second_time_string = self._carry_lunar(first_time_string, second_time_string)
 
                     first_full_time_handler, _, _, blur_time = self.parse_time_point(
                         first_time_string, self.time_base_handler)
@@ -3915,45 +3951,41 @@ class TimeParser(TimeUtility):
 
         return first_time_point.handler(), second_time_point.handler(), 'time_span', 'blur'
 
+    def _parse_lunar_month_day(self, time_string):
+        """ 从农历字符串中解析 `月、日`，返回 (月, 日, 是否闰月)，缺失的字段为 -1 """
+        month, day, leap_month = -1, -1, False
+
+        lunar_month = self.month_patterns[4].search(time_string)
+        if lunar_month:
+            lunar_month_string = lunar_month.group(1)
+            leap_month = '闰' in lunar_month_string
+            lunar_month_string = lunar_month_string \
+                .replace('正', '一').replace('冬', '十一').replace('腊', '十二').replace('闰', '')
+            month = int(self._char_num2num(lunar_month_string))
+
+        # 带 `日、号` 字的优先，如 `18日`、`三十日`、`廿八日`，其次为 `十八`、`初八`、`廿八`
+        day_string = time_string.replace('初', '').replace('廿', '二十')
+        lunar_day = self.day_patterns[0].search(day_string)
+        if lunar_day:
+            day = int(self._char_num2num(lunar_day.group(1)))
+        else:
+            lunar_day = self.day_patterns[1].search(time_string)
+            if lunar_day:
+                day = int(self._char_num2num(
+                    lunar_day.group(0).replace('初', '').replace('廿', '二十')))
+
+        return month, day, leap_month
+
     def normalize_lunar_year_month_day(self, time_string):
         """ 解析 农历年、月、日 时间 """
-        lunar_month = self.month_patterns[4].search(time_string)
-        lunar_day = self.day_patterns[1].search(time_string)
-        use_lunar_day = True
-        if lunar_day is None:
-            lunar_day = self.day_patterns[0].search(time_string)
-            if lunar_day is not None:
-                use_lunar_day = False
-
         lunar_time_point = TimePoint()
 
         year = self._normalize_year(time_string, self.time_base_handler)
         if year is not None:
             lunar_time_point.year = year
 
-        leap_month = False
-        if lunar_month:
-            lunar_month_string = lunar_month.group(1)
-            if '闰' in lunar_month_string:
-                leap_month = True
-            lunar_month_string = lunar_month_string \
-                .replace('正', '一').replace('冬', '十一').replace('腊', '十二').replace('闰', '')
-            lunar_month_string = int(self._char_num2num(lunar_month_string))
-
-            lunar_time_point.month = lunar_month_string
-
-        if lunar_day:
-            if use_lunar_day:
-                lunar_day_string = lunar_day.group(0)
-                lunar_day_string = lunar_day_string \
-                    .replace('初', '').replace('廿', '二十')
-                lunar_day_string = int(self._char_num2num(lunar_day_string))
-
-            else:
-                lunar_day_string = lunar_day.group(1)
-                lunar_day_string = int(self._char_num2num(lunar_day_string))
-
-            lunar_time_point.day = lunar_day_string
+        lunar_time_point.month, lunar_time_point.day, leap_month = \
+            self._parse_lunar_month_day(time_string)
 
         lunar_time_handler = lunar_time_point.handler()
 
@@ -3970,33 +4002,14 @@ class TimeParser(TimeUtility):
 
     def normalize_lunar_limit_year_month_day(self, time_string):
         """ 解析 农历限定年、月、日 时间 """
-        lunar_month = self.month_patterns[4].search(time_string)
-        lunar_day = self.day_patterns[1].search(time_string)
-
         lunar_time_point = TimePoint()
 
         first_year, second_year = self._normalize_limit_year(
             time_string, self.time_base_handler)
         lunar_time_point.year = first_year
 
-        leap_month = False
-        if lunar_month:
-            lunar_month_string = lunar_month.group(1)
-            if '闰' in lunar_month_string:
-                leap_month = True
-            lunar_month_string = lunar_month_string \
-                .replace('正', '一').replace('冬', '十一').replace('腊', '十二').replace('闰', '')
-            lunar_month_string = int(self._char_num2num(lunar_month_string))
-
-            lunar_time_point.month = lunar_month_string
-
-        if lunar_day:
-            lunar_day_string = lunar_day.group(0)
-            lunar_day_string = lunar_day_string \
-                .replace('初', '').replace('廿', '二十')
-            lunar_day_string = int(self._char_num2num(lunar_day_string))
-
-            lunar_time_point.day = lunar_day_string
+        lunar_time_point.month, lunar_time_point.day, leap_month = \
+            self._parse_lunar_month_day(time_string)
 
         lunar_time_handler = lunar_time_point.handler()
 
@@ -4996,7 +5009,7 @@ class TimeParser(TimeUtility):
                 # 中国农历除了除夕外，其他节日均非 农历最后一天，因此这里仅特殊处理除夕即可
                 # fixed_lunar_holiday_dict 中默认设置除夕为 12.30，对有些年份不友好
                 # 先尝试用 fixed_lunar_holiday_dict 提供的默认阳历日期处理，若失败再将农历日改为 29
-                if lunar_time_handler[1] == 12:
+                if lunar_time_handler[1:3] == [12, 30]:
                     solar_time_handler = self.lunar2solar(
                         lunar_time_handler[0], lunar_time_handler[1],
                         29, leap_month)

@@ -656,6 +656,57 @@ LUNAR_CASES = [
         {'type': 'time_point', 'definition': 'accurate', 'time': ['2022-01-31 18:30:00', '2022-01-31 18:30:59']}),
     ('26年除夕晚上6点半', TS_1,
         {'type': 'time_point', 'definition': 'accurate', 'time': ['2027-02-05 18:30:00', '2027-02-05 18:30:59']}),
+    # 标明农历的完整日期，数字写法与汉字写法、有无 `日` 字均应按农历解析
+    ('农历1962年3月18日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 00:00:00', '1962-04-22 23:59:59']}),
+    ('1962年农历3月18日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 00:00:00', '1962-04-22 23:59:59']}),
+    ('农历1962年03月18日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 00:00:00', '1962-04-22 23:59:59']}),
+    ('农历1962年三月十八', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 00:00:00', '1962-04-22 23:59:59']}),
+    ('1962年农历三月十八', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 00:00:00', '1962-04-22 23:59:59']}),
+    ('农历一九六二年三月十八日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 00:00:00', '1962-04-22 23:59:59']}),
+    ('农历1962年十一月十八', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-12-14 00:00:00', '1962-12-14 23:59:59']}),
+    ('农历8月15日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-09-21 00:00:00', '2021-09-21 23:59:59']}),
+    ('阴历八月十五日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-09-21 00:00:00', '2021-09-21 23:59:59']}),
+    ('农历2021年二月廿八日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-04-09 00:00:00', '2021-04-09 23:59:59']}),
+    ('农历8月15日左右', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-09-21 00:00:00', '2021-09-21 23:59:59']}),
+    ('今年农历8月15日', {'year': 2021},
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-09-21 00:00:00', '2021-09-21 23:59:59']}),
+    ('农历去年3月5日', {'year': 2021},
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2020-03-28 00:00:00', '2020-03-28 23:59:59']}),
+    ('农历2020年4月15日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2020-05-07 00:00:00', '2020-05-07 23:59:59']}),
+    ('农历2020年闰4月15日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2020-06-06 00:00:00', '2020-06-06 23:59:59']}),
+    ('农历2021年12月30日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2022-01-31 00:00:00', '2022-01-31 23:59:59']}),
+    ('农历1962年三月十八上午8点', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-04-22 08:00:00', '1962-04-22 08:59:59']}),
+    # 前半段标明农历时，后半段省略的 `农历、年、月` 随前半段
+    ('农历3月18日到3月20日', TS_1,
+        {'type': 'time_span', 'definition': 'accurate', 'time': ['2021-04-29 00:00:00', '2021-05-01 23:59:59']}),
+    ('农历3月18日到20日', TS_1,
+        {'type': 'time_span', 'definition': 'accurate', 'time': ['2021-04-29 00:00:00', '2021-05-01 23:59:59']}),
+    ('今年农历3月18日到3月20日', {'year': 2021},
+        {'type': 'time_span', 'definition': 'accurate', 'time': ['2021-04-29 00:00:00', '2021-05-01 23:59:59']}),
+    ('农历2020年12月28日到1月5日', TS_1,
+        {'type': 'time_span', 'definition': 'accurate', 'time': ['2021-02-09 00:00:00', '2021-02-16 23:59:59']}),
+    # 未标明农历的日期仍按公历解析
+    ('1962年3月18日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-03-18 00:00:00', '1962-03-18 23:59:59']}),
+    ('1962年三月十八日', TS_1,
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['1962-03-18 00:00:00', '1962-03-18 23:59:59']}),
+    ('今年八月十五日', {'year': 2021},
+        {'type': 'time_point', 'definition': 'accurate', 'time': ['2021-08-15 00:00:00', '2021-08-15 23:59:59']}),
 ]
 
 
@@ -1201,6 +1252,15 @@ class TestLunarSolarTermFestival:
     @pytest.mark.parametrize('text, time_base, expected', LUNAR_CASES, ids=_make_ids(LUNAR_CASES))
     def test_lunar_date(self, text, time_base, expected):
         _assert_parse_time(text, time_base, expected)
+
+    @pytest.mark.parametrize('text', [
+        '农历2021年4月30日',  # 2021 年农历四月仅 29 天
+        '农历2021年12月31日',
+        '农历2020年闰5月15日',  # 2020 年闰四月，无闰五月
+    ])
+    def test_nonexistent_lunar_date(self, text):
+        with pytest.raises(ValueError):
+            jio.parse_time(text, time_base=TS_1)
 
     @pytest.mark.parametrize('text, time_base, expected', SOLAR_TERM_SEASON_CASES, ids=_make_ids(SOLAR_TERM_SEASON_CASES))
     def test_solar_term_and_season(self, text, time_base, expected):
