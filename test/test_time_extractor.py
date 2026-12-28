@@ -102,6 +102,37 @@ class TestTimeExtractor:
         }]
         assert actual == expected, f'\n输入: {text!r}'
 
+    @pytest.mark.parametrize('text, expected_text, offset, expected_time', [
+        ('他生于农历1962年3月18日，属虎。', '农历1962年3月18日', [3, 15],
+         ['1962-04-22 00:00:00', '1962-04-22 23:59:59']),
+        ('他生于农历1962年三月十八，属虎。', '农历1962年三月十八', [3, 14],
+         ['1962-04-22 00:00:00', '1962-04-22 23:59:59']),
+        ('庙会定在今年农历8月15日晚上8点。', '今年农历8月15日晚上8点', [4, 17],
+         ['2025-10-06 20:00:00', '2025-10-06 20:59:59']),
+        ('他生于1962年3月18日，属虎。', '1962年3月18日', [3, 13],
+         ['1962-03-18 00:00:00', '1962-03-18 23:59:59']),
+    ])
+    def test_marked_lunar_date_with_parsing(self, text, expected_text, offset, expected_time):
+        actual = jio.ner.extract_time(
+            text, time_base=[2025, 11, 19, 8, 0, 0], with_parsing=True)
+        expected = [{
+            'text': expected_text,
+            'offset': offset,
+            'type': 'time_point',
+            'detail': {
+                'type': 'time_point',
+                'definition': 'accurate',
+                'time': expected_time,
+            },
+        }]
+        assert actual == expected, f'\n输入: {text!r}'
+
+    def test_marked_lunar_date_matches_solar_date(self):
+        text = '2020年4月11日（即农历二〇二〇年三月十九日）'
+        actual = jio.ner.extract_time(text, time_base=FIXED_TIME_BASE, with_parsing=True)
+        assert [item['text'] for item in actual] == ['2020年4月11日', '农历二〇二〇年三月十九日']
+        assert actual[0]['detail']['time'] == actual[1]['detail']['time']
+
     def test_recent_month_with_parsing(self):
         text = '请查询最近一个月的天气'
         actual = jio.ner.extract_time(
