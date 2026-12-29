@@ -57,6 +57,8 @@ class MoneyNum2Char(object):
         self.money_char = {1: '分', 0: '角'}
         self.integer_pattern = re.compile(r'(\d+)\.')
         self.float_pattern = re.compile(r'\.(\d+)')
+        self.negative_pattern = re.compile(
+            r'-(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?')
 
         self.zero_cut_pattern = re.compile('零+$')
         self.zero_shorten_pattern = re.compile('零+')
@@ -69,6 +71,21 @@ class MoneyNum2Char(object):
         if self.integer_pattern is None:
             self._prepare()
 
+        negative = False
+        if type(num) in (int, float) and num < 0:
+            negative = True
+            num = -num
+        elif type(num) is str and self.negative_pattern.fullmatch(num):
+            negative = True
+            num = num[1:]
+
+        # 金额截取两位小数后为零时，不保留负号。
+        result = self._format_unsigned(num, sim_or_tra)
+        if negative and result != '零':
+            return ('负' if sim_or_tra == 'sim' else '負') + result
+        return result
+
+    def _format_unsigned(self, num, sim_or_tra):
         integer_part = None
         float_part = None
         if type(num) is int:
