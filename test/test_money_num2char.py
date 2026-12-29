@@ -18,6 +18,17 @@ ZERO_GROUP_CASES = [
     pytest.param('00001234', 'sim', '一千二百三十四', id='leading_zero_group'),
 ]
 
+SIGNED_CASES = [
+    pytest.param(-3, 'sim', '负三', id='negative_int'),
+    pytest.param('-3', 'tra', '負叁', id='negative_int_string'),
+    pytest.param(-3.5, 'sim', '负三点五', id='negative_float'),
+    pytest.param('-1,250.30', 'tra', '負壹仟贰佰伍拾點叁零', id='negative_grouped'),
+    pytest.param(-0.01, 'tra', '負零點零壹', id='negative_fraction'),
+    pytest.param('-3.00', 'sim', '负三', id='negative_whole_amount'),
+    pytest.param('-0', 'sim', '零', id='negative_zero'),
+    pytest.param('-0.001', 'tra', '零', id='truncated_to_zero'),
+]
+
 OTHER_CASES = [
     pytest.param(100010000, 'sim', '一亿零一万', id='yi_and_wan'),
     pytest.param(105000, 'sim', '十万五千', id='wan_and_thousands'),
@@ -29,7 +40,8 @@ OTHER_CASES = [
 ]
 
 
-@pytest.mark.parametrize('num, sim_or_tra, expected', ZERO_GROUP_CASES + OTHER_CASES)
+@pytest.mark.parametrize(
+    'num, sim_or_tra, expected', ZERO_GROUP_CASES + SIGNED_CASES + OTHER_CASES)
 def test_money_num2char(num, sim_or_tra, expected):
     assert jio.money_num2char(num, sim_or_tra=sim_or_tra) == expected
 
