@@ -1080,7 +1080,8 @@ class TimeParser(TimeUtility):
 
                     first_full_time_handler, _, _, blur_time = self.parse_time_point(
                         first_time_string, self.time_base_handler)
-                    if second_time_string in ['今', '至今', '现在', '今天']:
+                    if (second_time_string in ['今', '至今', '今天']
+                            or self.xianzai_timepoint_pattern.fullmatch(second_time_string)):
                         # 默认此时 time_base 大于 first_full_time_handler
                         second_full_time_handler = self.time_base_handler
                     else:
@@ -1224,6 +1225,9 @@ class TimeParser(TimeUtility):
         second_string = None
         if self.second_0_span_pattern.search(time_string):
             second_res = self.second_0_span_pattern.search(time_string)
+        elif time_string.endswith('当前'):
+            # 保留“当前”中的“前”，避免将其当作“之前”一类的范围后缀。
+            second_res = self.second_2_span_pattern.search(time_string)
         elif self.second_1_span_pattern.search(time_string):
             second_res = self.second_1_span_pattern.search(time_string)
         elif self.second_2_span_pattern.search(time_string):
@@ -1770,7 +1774,7 @@ class TimeParser(TimeUtility):
 
     def normalize_xianzai(self, time_string):
         """ 解决 现在 时间解析
-        r"(现在|此时(此刻)?|此刻)"
+        r"(现在|当前|此时(此刻)?|此刻)"
         """
         first_time_point, second_time_point = self._time_point()
 
